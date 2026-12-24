@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>StageTourVisuals</AssemblyName>
+    <RootNamespace>StageTourVisuals</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <!-- Your Stage Tour folder. Override with: dotnet build -c Release -p:GameDir="D:\path\STAGE TOUR" -->
+    <GameDir Condition="'$(GameDir)' == ''">E:\SteamLibrary\steamapps\common\STAGE TOUR</GameDir>
+    <Core>$(GameDir)/BepInEx/core</Core>
+    <Interop>$(GameDir)/BepInEx/interop</Interop>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Core)/BepInEx.Core.dll;$(Core)/BepInEx.Unity.IL2CPP.dll;$(Core)/BepInEx.Unity.Common.dll;$(Core)/0Harmony.dll;$(Core)/Il2CppInterop.Runtime.dll;$(Core)/Il2CppInterop.Common.dll;$(Core)/MonoMod.RuntimeDetour.dll;$(Core)/MonoMod.Utils.dll" Private="false" />
+    <Reference Include="$(Interop)/Il2Cppmscorlib.dll;$(Interop)/Il2CppSystem.dll;$(Interop)/Il2CppSystem.Core.dll;$(Interop)/UnityEngine.dll;$(Interop)/UnityEngine.CoreModule.dll;$(Interop)/UnityEngine.ParticleSystemModule.dll;$(Interop)/Unity.RenderPipelines.Core.Runtime.dll;$(Interop)/RebirthClient.Common.dll;$(Interop)/RebirthCommon.Package.dll;$(Interop)/__Generated.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="src/frets_rim.bin" LogicalName="frets_rim.bin" />
+    <EmbeddedResource Include="src/frets_arcade.bin" LogicalName="frets_arcade.bin" />
+  </ItemGroup>
+</Project>
