@@ -5,12 +5,10 @@ An unofficial visual mod for STAGE TOUR on Steam (Windows), for five-fret guitar
 Not affiliated with or endorsed by RedOctane Games. This repository contains no game files.
 
 ## Images
-
-<img width="3840" height="2160" alt="20261224081214_2" src="https://github.com/user-attachments/assets/f47e61e0-0195-4496-aa2d-477dd454da0e" />
-<img width="3840" height="2160" alt="20261224081214_1" src="https://github.com/user-attachments/assets/4a46b003-21c7-44cf-a2e6-e97efb4173f2" />
-<img width="3840" height="2160" alt="20261224081211_1" src="https://github.com/user-attachments/assets/f64d4534-d5c5-4a45-9333-7ae9b87d1a74" />
-<img width="3840" height="2160" alt="20261224081210_1" src="https://github.com/user-attachments/assets/5b8dc484-399c-4dd6-a059-a973113ac277" />
-
+<img width="3840" height="2160" alt="20261224081211_1" src="https://github.com/user-attachments/assets/700e87d0-6718-4d35-8e3f-d8df13dbb72a" />
+<img width="3840" height="2160" alt="20261224081210_1" src="https://github.com/user-attachments/assets/64fd942d-0bf5-4b97-aa47-eb766e59dfdb" />
+<img width="3840" height="2160" alt="20261224081214_2" src="https://github.com/user-attachments/assets/c3e6d076-998b-4477-9cd0-dd360cc30f3f" />
+<img width="3840" height="2160" alt="20261224081214_1" src="https://github.com/user-attachments/assets/936d6e94-0e80-473c-be5f-636c0196f5a6" />
 
 ## Requirements
 - BepInEx 6 IL2CPP (developed against build 793)
