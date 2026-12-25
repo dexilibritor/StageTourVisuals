@@ -228,6 +228,20 @@ namespace StageTourVisuals
         {
             var frets = new List<Fret>(); Collect(_h.FretArray.transform, frets);
             foreach (var f in frets) _lanes.Add(new LaneFx { F = f });
+            Seal();
+        }
+
+        /// <summary>
+        /// The game's fret openings have a few single-pixel gaps where the stage shows through; see-through buttons expose them.
+        /// This strip changes no color. It only marks the strike area as solid, so what is already drawn there covers the stage.
+        /// </summary>
+        void Seal()
+        {
+            var m = Card("STV_Seal", _h.transform, -2.45f, 2.45f, -.75f, .75f, .031f, Texture2D.whiteTexture).Mat;
+            m.SetColor("_BaseColor", new Color(1, 1, 1, 1));
+            m.SetFloat("_SrcBlend", 0); m.SetFloat("_DstBlend", 1);
+            m.SetFloat("_SrcBlendAlpha", 1); m.SetFloat("_DstBlendAlpha", 10);
+            m.renderQueue = 3050;
         }
 
         void SetupLane(LaneFx l)

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.10
+- Fixed: tiny speckles around the frets, where the stage showed through single-pixel gaps in the game's fret openings.
+
 ## 0.9.9
 - New setting `SustainFlameSpeed` (0.5 to 3) for how fast the sustain flame moves.
 - The flame is faster by default: 2.5 instead of 1. Set `SustainFlameSpeed = 1` for the speed in 0.9.8.
