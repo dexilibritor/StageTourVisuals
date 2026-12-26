@@ -22,6 +22,7 @@ namespace StageTourVisuals
             // Drawn while the song loads, so nothing hitches once notes arrive.
             if (Settings.Deep.Value) Plugin.Try("Fret art", () => { for (int i = 0; i < 5; i++) { Rig.FretTexture(Settings.LaneColor(i), i - 2, 0); Rig.FretTexture(Settings.LaneColor(i), i - 2, 1); } });
             if (Settings.Deep.Value && Settings.Fire.Value != FlameLook.Off) Plugin.Try("Flame art", Rig.LoadFlames);
+            if (Settings.HitFlame) Plugin.Try("Hit flame art", Rig.LoadBurst);
             var mats = Resources.FindObjectsOfTypeAll(Il2CppType.Of<Material>());
             for (int i = 0; i < mats.Length; i++)
             {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.6
+- New: note hits set off a quick, low burst of fire in the lane's color (`HitStyle = Flame`), with `HitFlameSpeed` and `HitFlamePunch` to adjust it.
+- Fixed: small black flecks around a button while a sustain was held and just after it was let go. They came from the game's own ring and glow, which the mod's effects now replace.
+- New defaults: `HitStyle = Flame`, `FretStyle = Glass` and `SustainFlame = Lively`. If you are updating, your settings file keeps your old choices; change them there or delete the file to get the new look.
+
 ## 0.9.10
 - Fixed: tiny speckles around the frets, where the stage showed through single-pixel gaps in the game's fret openings.
 

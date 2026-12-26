@@ -27,7 +27,7 @@ namespace StageTourVisuals
         sealed class LaneFx
         {
             public Fret F; public Color Color; public bool Ready; public float Hit01, Press01, Age = 9, Even = 1;
-            public Light2D Halo, Fill, Flash, Beam, Ring, Bloom, Up, Rest, BeamIn, BeamCore, BeamShade, Fire, FireCore; public Transform Cap; public float Rise, Hold01, Clock; public Mesh FireMesh, FireCoreMesh;
+            public Light2D Halo, Fill, Flash, Beam, Ring, Bloom, Up, Rest, BeamIn, BeamCore, BeamShade, Fire, FireCore; public Transform Cap; public float Rise, Hold01, Clock, Punch; public int Shape; public Light2D Burst, BurstCore; public Mesh BurstMesh, BurstCoreMesh; public Mesh FireMesh, FireCoreMesh;
             public readonly List<ParticleSystem> Hit = new List<ParticleSystem>(); public readonly List<float> Last = new List<float>();
             public readonly List<ParticleSystem> Hold = new List<ParticleSystem>();
         }
@@ -68,7 +68,9 @@ namespace StageTourVisuals
                 l.Last[i] = t;
             }
             for (int i = 0; i < l.Hold.Count && !hold; i++) hold = l.Hold[i].isPlaying;
-            l.Age = hit ? 0 : l.Age + dt;
+            if (hit && l.Burst != null) l.Shape = (l.Shape + 1 + (int)(Time.unscaledTime * 1000) % 3) & 3;      // never the same burst twice in a row
+            if (hit) l.Punch = Settings.Punch * (.5f + .5f * Math.Min(1, l.Age / .25f));       // calmer on fast repeats, so incoming notes stay readable
+            l.Age = hit ? 0 : l.Age + dt; float flash = l.Punch > 0 ? l.Punch * Flame.Flash(l.Age) : 0;
             if (hit) { l.Hit01 = 1; _kick = Math.Min(1, _kick + .35f); }
             else l.Hit01 = Math.Max(hold ? .45f : 0, l.Hit01 * (float)Math.Exp(-dt / .085f));
             if (l.Hit01 < .004f) l.Hit01 = 0;
@@ -78,8 +80,8 @@ namespace StageTourVisuals
             float h = l.Hit01, p = l.Press01;
             l.Halo?.Set(l.Color, l.Even * ((l.Up != null ? .35f + .65f * p : .50f + .50f * p) * Math.Min(1.15f, .6f + .4f * _p) + .60f * h * _p));
             l.Fill?.Set(l.Color, ((Settings.Deep.Value ? .30f * p : .03f + .27f * p) + .55f * h * _p) * (1 - .65f * l.Hold01));      // dimmer glass while a sustain beam runs through it
-            l.Flash?.Set(new Color(1, 1, 1, 1), .35f * h * h * _p);
-            l.Beam?.Set(l.Color, .08f * p + .34f * h * _p);
+            l.Flash?.Set(new Color(1, 1, 1, 1), .35f * h * h * _p + .40f * flash);
+            l.Beam?.Set(l.Color, .08f * p + .34f * h * _p + .30f * flash);
             if (l.Up != null)
             {
                 float y = Math.Max(0, Math.Min(1.4f, (l.Cap.localPosition.y - RestY) / RiseHeight)); l.Rise = y;
@@ -91,7 +93,7 @@ namespace StageTourVisuals
                 if (l.Fill != null) l.Fill.T.localPosition = lifted;
                 if (l.Flash != null) l.Flash.T.localPosition = lifted;
             }
-            if (l.BeamIn != null || l.Fire != null)
+            if (l.BeamIn != null || l.Fire != null || l.Burst != null)
             {
                 // Follows the game's own hold effect, so it is there exactly as long as the sustain is.
                 l.Hold01 += ((hold ? 1 : 0) - l.Hold01) * (1 - (float)Math.Exp(-dt / (hold ? .02f : .04f))); if (l.Hold01 < .01f) l.Hold01 = 0;
@@ -103,6 +105,7 @@ namespace StageTourVisuals
                     l.BeamShade.Set(new Color(c.r * .10f, c.g * .10f, c.b * .10f, 1), beam); l.BeamIn.Set(c, beam); l.BeamCore.Set(Color.Lerp(c, new Color(1, 1, 1, 1), .75f), beam);
                 }
                 if (l.Fire != null) TickFire(l, c, level, dt);
+                if (l.Burst != null) TickBurst(l, c);
             }
             if (l.Ring != null)
             {
@@ -113,7 +116,7 @@ namespace StageTourVisuals
             }
             // Held sustains breathe gently instead of throwing sparks.
             float breathe = hold ? .10f + .03f * (float)Math.Sin(Time.unscaledTime * 9f) : 0;
-            l.Bloom?.Set(l.Color, Math.Max(breathe, l.Age < .5f ? .42f * (float)Math.Exp(-l.Age / .075f) : 0) * _p);
+            l.Bloom?.Set(l.Color, Math.Max(breathe, l.Age < .5f ? .42f * (float)Math.Exp(-l.Age / .075f) : 0) * _p + .35f * flash);
         }
 
         readonly Il2CppStructArray<Vector2> _uv = new Il2CppStructArray<Vector2>(8);
@@ -132,10 +135,34 @@ namespace StageTourVisuals
             l.FireMesh.uv = _uv; l.FireMesh.colors32 = _mix; l.FireCoreMesh.uv = _uv; l.FireCoreMesh.colors32 = _mix;
         }
 
-        void FireFrame(int at, int f, byte a)
+        void TickBurst(LaneFx l, Color c)
         {
-            float x = f % Flame.Cols, y = f / Flame.Cols; var c = new Color32(255, 255, 255, a);
-            for (int k = 0; k < 4; k++) { _uv[at + k] = new Vector2((x + (k & 1)) / Flame.Cols, (y + (k >> 1)) / Flame.Rows); _mix[at + k] = c; }
+            float t = l.Age / Flame.HitTime(Settings.HitFlameSpeed); if (t >= 1) { l.Burst.Set(c, 0); l.BurstCore.Set(c, 0); return; }
+            float hot = l.Punch * Flame.Flash(l.Age), white = Math.Min(1, hot), level = 1 - .4f * l.Hold01; var w = new Color(1, 1, 1, 1);
+            l.Burst.Set(Color.Lerp(c, w, .30f * white), level * (1.3f + .4f * hot)); l.BurstCore.Set(Color.Lerp(c, w, .55f + .40f * white), level * (1.2f + .9f * hot));
+            l.Burst.T.localPosition = l.BurstCore.T.localPosition = new Vector3(0, Math.Min(1, l.Rise) * CapRise, 0);
+            float at = t * (Flame.BFrames - 1); int f = Math.Min((int)at, Flame.BFrames - 2), first = (l.Shape >> 1) * Flame.BFrames, flip = l.Shape & 1; byte mix = (byte)(Math.Min(1, at - f) * 255);
+            FireFrame(0, first + f, (byte)(255 - mix), Flame.BCols, Flame.BRows, flip); FireFrame(4, first + f + 1, mix, Flame.BCols, Flame.BRows, flip);
+            l.BurstMesh.uv = _uv; l.BurstMesh.colors32 = _mix; l.BurstCoreMesh.uv = _uv; l.BurstCoreMesh.colors32 = _mix;
+        }
+
+        void FireFrame(int at, int f, byte a, int cols = Flame.Cols, int rows = Flame.Rows, int flip = 0)
+        {
+            float x = f % cols, y = f / cols; var c = new Color32(255, 255, 255, a);
+            for (int k = 0; k < 4; k++) { _uv[at + k] = new Vector2((x + ((k & 1) ^ flip)) / cols, (y + (k >> 1)) / rows); _mix[at + k] = c; }
+        }
+
+        static Texture2D _burstTex, _burstCoreTex;
+        internal static void LoadBurst()
+        {
+            if (_burstTex != null && _burstCoreTex != null) return;
+            Flame.BurstSheet(out var a, out var b); _burstTex = FlameTexture(a, Flame.BW * Flame.BCols, Flame.BH * Flame.BRows); _burstCoreTex = FlameTexture(b, Flame.BW * Flame.BCols, Flame.BH * Flame.BRows);
+        }
+
+        static Texture2D FlameTexture(float[] s, int w, int h)
+        {
+            var c = new Color[s.Length]; for (int i = 0; i < c.Length; i++) c[i] = new Color(1, 1, 1, s[i]);
+            var t = Upload(w, h, c, 1); t.name = "STV_Flame"; t.hideFlags = HideFlags.HideAndDontSave; return t;
         }
 
         internal static void LoadFlames()
@@ -143,21 +170,16 @@ namespace StageTourVisuals
             var look = Settings.Fire.Value; if (_fireTex != null && _fireCoreTex != null && _drawn == look) return;
             if (_fireTex != null) UnityEngine.Object.Destroy(_fireTex); if (_fireCoreTex != null) UnityEngine.Object.Destroy(_fireCoreTex);
             Flame.Sheet(look, out var a, out var b); _drawn = look;
-            Texture2D Make(float[] s)
-            {
-                var c = new Color[s.Length]; for (int i = 0; i < c.Length; i++) c[i] = new Color(1, 1, 1, s[i]);
-                var t = Upload(Flame.W * Flame.Cols, Flame.H * Flame.Rows, c, 1); t.name = "STV_Flame"; t.hideFlags = HideFlags.HideAndDontSave; return t;
-            }
-            _fireTex = Make(a); _fireCoreTex = Make(b);
+            _fireTex = FlameTexture(a, Flame.W * Flame.Cols, Flame.H * Flame.Rows); _fireCoreTex = FlameTexture(b, Flame.W * Flame.Cols, Flame.H * Flame.Rows);
         }
 
-        Light2D FireCard(LaneFx l, string name, Texture2D tex, int queue, int slot, out Mesh mesh)
+        Light2D FireCard(LaneFx l, string name, Texture2D tex, int queue, int slot, out Mesh mesh, float halfWidth = Flame.HalfWidth, float height = Flame.Height)
         {
             // Stands at the front of the opening. The small sideways shift undoes perspective, so it stays centered on the button in the side lanes.
-            float z = -.27f, half = Flame.HalfWidth * .93f, mid = -slot * .021f;
-            var card = Card(name, l.F.transform, mid - half, mid + half, z, z, CapTop, tex, Flame.Height); card.Mat.renderQueue = queue;
+            float z = -.27f, half = halfWidth * .93f, mid = -slot * .021f;
+            var card = Card(name, l.F.transform, mid - half, mid + half, z, z, CapTop, tex, height); card.Mat.renderQueue = queue;
             mesh = card.R.GetComponent(Il2CppType.Of<MeshFilter>()).TryCast<MeshFilter>().sharedMesh;
-            var p = new Vector3[8]; for (int i = 0; i < 8; i++) p[i] = new Vector3(mid + ((i & 1) == 0 ? -half : half), CapTop + ((i & 2) == 0 ? 0 : Flame.Height), z);
+            var p = new Vector3[8]; for (int i = 0; i < 8; i++) p[i] = new Vector3(mid + ((i & 1) == 0 ? -half : half), CapTop + ((i & 2) == 0 ? 0 : height), z);
             FireFrame(0, 0, 255); FireFrame(4, 0, 0);
             mesh.vertices = new Il2CppStructArray<Vector3>(p); mesh.uv = _uv; mesh.colors32 = _mix;
             mesh.triangles = new Il2CppStructArray<int>(new[] { 0, 2, 1, 1, 2, 3, 4, 6, 5, 5, 6, 7 }); mesh.RecalculateBounds();
@@ -246,7 +268,7 @@ namespace StageTourVisuals
 
         void SetupLane(LaneFx l)
         {
-            var f = l.F; l.Color = FullColor(f._mainColor); bool pulse = Settings.HitStyle.Value == HitLook.Pulse;
+            var f = l.F; l.Color = FullColor(f._mainColor); bool pulse = Settings.HitStyle.Value != HitLook.Sparks;
             if (Settings.Deep.Value)
             {
                 // Eyes read green and yellow as brighter, and blue sinks into the dark board: even the idle glow out.
@@ -283,6 +305,11 @@ namespace StageTourVisuals
                     l.BeamIn = Card("STV_BeamIn", f.transform, -.82f, .82f, -.84f, .80f, .0332f, glow); l.BeamCore = Card("STV_BeamCore", f.transform, -.82f, .82f, -.84f, .80f, .0333f, core);
                     l.BeamIn.Mat.renderQueue = l.BeamCore.Mat.renderQueue = 3015;
                 }
+                if (mr != null && Settings.HitFlame) Plugin.Try("Hit flame", () =>
+                {
+                    LoadBurst(); l.Shape = slot & 3;
+                    var burst = FireCard(l, "STV_Burst", _burstTex, 3018, slot, out l.BurstMesh, Flame.BWide, Flame.BTall); l.BurstCore = FireCard(l, "STV_BurstCore", _burstCoreTex, 3019, slot, out l.BurstCoreMesh, Flame.BWide, Flame.BTall); l.Burst = burst;
+                });
                 if (mr != null && Settings.Fire.Value != FlameLook.Off)
                 {
                     LoadFlames();
@@ -308,9 +335,9 @@ namespace StageTourVisuals
             });
             if (Settings.Hits.Value && pulse) Plugin.Try("Hit pulse", () =>
             {
-                l.Ring = Card("STV_Pulse", f.transform, -.82f, .82f, -.82f, .82f, l.Up != null ? CapTop + .002f : .036f, _ringTex ??= RingTexture());
+                if (!Settings.HitFlame || l.Burst == null) l.Ring = Card("STV_Pulse", f.transform, -.82f, .82f, -.82f, .82f, l.Up != null ? CapTop + .002f : .036f, _ringTex ??= RingTexture());
                 l.Bloom = Card("STV_Bloom", f.transform, -.80f, .80f, 0, 0, .02f, _bloomTex ??= BloomTexture(), .95f);
-                l.Ring.Mat.renderQueue = l.Bloom.Mat.renderQueue = 3013;
+                l.Bloom.Mat.renderQueue = 3013; if (l.Ring != null) l.Ring.Mat.renderQueue = 3013;
             });
             if (Settings.Spill.Value) Plugin.Try("Lane light", () =>
                 // Flat on the board, so notes always draw over it.
@@ -333,7 +360,7 @@ namespace StageTourVisuals
 
         static void Solid(Light2D c, int queue) { c.Mat.SetFloat("_DstBlend", 10); c.Mat.renderQueue = queue; }
 
-        /// <summary>Stops the game's sparks, debris, rays and smoke for this effect. Its thin ring and cover glow stay.</summary>
+        /// <summary>Stops the game's sparks, debris, rays, smoke and glow for this effect; ours take their place.</summary>
         static void Quiet(Transform group)
         {
             var root = group.Find("Note Hit/Iteration_02"); if (root == null) return;
@@ -341,12 +368,10 @@ namespace StageTourVisuals
             for (int i = 0; i < root.childCount; i++)
             {
                 var c = root.GetChild(i); string n = c.name;
-                if (n != "LightRing" && n != "SmallGlow") Mute(c);
-                else if (n == "SmallGlow")
-                {
-                    // 1.35 units wide in the game; a lane is 1.
-                    var ps = c.GetComponent(Il2CppType.Of<ParticleSystem>())?.TryCast<ParticleSystem>(); if (ps != null) Resize(ps, .74f, 1);
-                }
+                if (n != "LightRing") { Mute(c); continue; }
+                // The game's ring and cover glow are eaten away by a noise pattern as they fade, which leaves black flecks around the button.
+                // Hits and sustains are read from the ring, so it keeps running, too small to see.
+                var ps = c.GetComponent(Il2CppType.Of<ParticleSystem>())?.TryCast<ParticleSystem>(); if (ps != null) Resize(ps, .02f, 1);
             }
         }
 

@@ -1,6 +1,6 @@
 # Stage Tour Visuals
 
-An unofficial visual mod for STAGE TOUR on Steam (Windows), for five-fret guitar. It adds richer lane colors, glowing frets, reactive edge lights, a clean note-hit effect and a small flame on held sustains. It hooks only display code: timing, input, scoring and hit windows are untouched.
+An unofficial visual mod for STAGE TOUR on Steam (Windows), for five-fret guitar. It adds richer lane colors, glowing frets, reactive edge lights, a burst of fire on note hits and a small flame on held sustains. It hooks only display code: timing, input, scoring and hit windows are untouched.
 
 Not affiliated with or endorsed by RedOctane Games. This repository contains no game files.
 
@@ -34,11 +34,13 @@ Edit `BepInEx\config\local.stagetour.visuals.cfg`, created on first launch. Chan
 | `SolidNotes` | Fills the dark patch on notes with solid lane color |
 | `NoteSoftness` | How much notes are toned down: `0` = brightest, `1` = default, `2` = softest |
 | `DeepFrets` | 3D-rendered frets that pop up on hits and sustains. `false` restores the game's own buttons |
-| `FretStyle` | `Rim` (bright rim, darker glass center), `Arcade` (solid glossy button) or `Glass` (see-through tinted center) |
+| `FretStyle` | `Glass` (default, see-through tinted center), `Rim` (bright rim, darker glass center) or `Arcade` (solid glossy button) |
 | `HitEffects` | `false` restores the game's original hit effect |
-| `HitStyle` | `Pulse` (the button lights up with a pulse inside it) or `Sparks` |
+| `HitStyle` | `Flame` (default, a quick burst of fire), `Pulse` (the button lights up with a pulse inside it) or `Sparks` |
+| `HitFlameSpeed` | How quick the fire on note hits is, from `1` (slow) to `6` (very short). Default `3`, about 0.4 seconds |
+| `HitFlamePunch` | How strongly that fire flashes white at the start, from `0` (none) to `2` (default, strongest) |
 | `SustainThroughFret` | Runs a held sustain's beam through the raised button |
-| `SustainFlame` | Small flame in the button while a sustain is held: `Crown` (default), `Smooth`, `Lively` or `Off` |
+| `SustainFlame` | Small flame in the button while a sustain is held: `Lively` (default), `Crown`, `Smooth` or `Off` |
 | `SustainFlameSpeed` | How fast that flame moves, from `0.5` (slowest) to `3` (fastest). Default `2.5`; `1` is the speed in 0.9.8. Affects nothing else |
 | `SteadySustains` | Keeps a sustain on screen to its real end when the game counts it complete a little early, and fades out one you let go early. Restart the game after changing it |
 | `HideMissedSustains` | Hides the tail of a sustain you missed |
@@ -63,7 +65,7 @@ The result is `bin\Release\net6.0\StageTourVisuals.dll`. Close the game before c
 | `src/Recolor.cs` | Pixel maths for recoloring |
 | `src/FretArt.cs`, `src/frets_*.bin` | Rendered fret images, one set per style |
 | `src/Tails.cs`, `src/TailHook.cs` | Decide how sustain tails are drawn, and hook the game's sustain drawing |
-| `src/Flame.cs` | The sustain flame |
+| `src/Flame.cs` | The sustain flame and the fire on note hits |
 | `src/Rig.cs` | Fret glow, beams, edge lights and hit effects |
 | `tools/` | Renderer and scripts that made the fret images |
 

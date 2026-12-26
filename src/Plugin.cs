@@ -7,7 +7,7 @@ using RebirthClient.Common.Visuals.Highway;
 
 namespace StageTourVisuals
 {
-    [BepInPlugin("local.stagetour.visuals", "Stage Tour Visuals", "0.9.10")]
+    [BepInPlugin("local.stagetour.visuals", "Stage Tour Visuals", "0.10.6")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource L;
